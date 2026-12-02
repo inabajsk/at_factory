@@ -70,8 +70,12 @@ RUN echo "deb [signed-by=/usr/share/keyrings/ros2-latest-archive-keyring.gpg] ht
     > /etc/apt/sources.list.d/ros2-latest.list
 
 # Fix libbrotli dependency conflict
+# The base image has libbrotli1 1.1.0 from a PPA, but ROS packages need Ubuntu's libbrotli-dev,
+# which requires exactly the same libbrotli1 version. Use the version that libbrotli-dev needs
+# (a fixed "1.0.9-2build6" breaks once Ubuntu publishes an update such as 1.0.9-2ubuntu0.1).
 RUN apt-get update \
-    && apt-get install -y --allow-downgrades libbrotli1=1.0.9-2build6 \
+    && V=$(apt-cache policy libbrotli-dev | awk '/Candidate:/{print $2}') \
+    && apt-get install -y --allow-downgrades libbrotli1=$V \
     && apt-mark hold libbrotli1 \
     && rm -rf /var/lib/apt/lists/*
 
